@@ -7468,3 +7468,61 @@ nav.mobile-bottom-nav.client-top-nav.has-admin {
     outline-offset: 3px;
     border-radius: 6px;
 }
+.product-admin-row {
+    grid-template-columns: 56px minmax(140px, 1.45fr) minmax(100px, 0.8fr) minmax(140px, 1fr) 100px 104px 88px;
+}
+.product-delete-button {
+    min-height: 42px;
+    padding: 0.6rem;
+    border: 1px solid #c74a45;
+    background: #fff5f4;
+    color: #a52b27;
+    box-shadow: none;
+    font-size: 0.82rem;
+}
+.product-delete-button:hover {
+    background: #ffe6e3;
+}
+.product-delete-button:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+@media (max-width: 960px) {
+    .product-admin-row {
+        grid-template-columns: 56px minmax(160px, 1fr) 110px 150px 100px 104px 88px;
+        overflow-x: auto;
+    }
+}
+@media (max-width: 640px) {
+    .product-admin-row {
+        grid-template-columns: 56px minmax(0, 1fr);
+        overflow-x: visible;
+        padding: 0.8rem;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+    }
+    .product-admin-row > .product-image-editor {
+        grid-row: span 2;
+    }
+    .product-admin-row > input[name="presentation"],
+    .product-admin-row > select,
+    .product-admin-row > input[name="estimated_price"] {
+        grid-column: 2;
+    }
+    .product-admin-row > .product-delete-button {
+        grid-column: 1 / -1;
+        justify-self: end;
+        min-width: 100px;
+    }
+}
+.products-bulk-form,
+.products-bulk-form .table-stack {
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr);
+}
+.products-bulk-form .compact-section-head > div,
+.product-admin-row,
+.product-admin-row > input,
+.product-admin-row > select {
+    min-width: 0;
+}

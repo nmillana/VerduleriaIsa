@@ -1181,6 +1181,60 @@ function withoutImageUrl(payload) {
     return copy;
 }
 
+async function deleteCatalogProduct(productId) {
+    if (state.role !== 'admin') {
+        throw new Error('Solo las administradoras pueden eliminar productos.');
+    }
+    if (!Number.isSafeInteger(productId) || productId <= 0) {
+        throw new Error('No pude identificar el producto que quieres eliminar.');
+    }
+    const { data, error } = await withSupabaseTimeout(
+        state.client.rpc('delete_catalog_product', { p_product_id: productId }),
+        'Supabase no respondió al eliminar el producto.'
+    );
+    if (error) {
+        if (error.code === 'PGRST202' || /could not find.*delete_catalog_product|function.*delete_catalog_product.*does not exist/i.test(error.message || '')) {
+            throw new Error('La eliminación aún no está habilitada en la base de datos. Falta aplicar la actualización de eliminación segura.');
+        }
+        throw error;
+    }
+    if (Number(data) !== productId) {
+        throw new Error('No se confirmó la eliminación. El producto sigue en pantalla; vuelve a intentarlo.');
+    }
+}
+
+async function confirmCatalogProductDeletion(button) {
+    const row = button.closest('[data-product-row]');
+    const form = button.closest('form');
+    if (!row || !form || form.dataset.busy === '1' || button.disabled) {
+        return;
+    }
+    if (state.role !== 'admin') {
+        setInlineStatus(form, 'Solo las administradoras pueden eliminar productos.', 'error');
+        return;
+    }
+    const productId = Number(button.dataset.productId);
+    const name = button.dataset.productName || 'este producto';
+    if (!window.confirm(`¿Eliminar definitivamente «${name}» del catálogo?\n\nLos pedidos anteriores conservarán su detalle. Esta acción no se puede deshacer.`)) {
+        return;
+    }
+    form.dataset.busy = '1';
+    button.disabled = true;
+    button.textContent = 'Eliminando...';
+    setInlineStatus(form, `Eliminando «${name}»...`);
+    try {
+        await deleteCatalogProduct(productId);
+        row.remove();
+        setInlineStatus(form, `«${name}» fue eliminado del catálogo. Los pedidos anteriores se conservaron.`);
+    } catch (error) {
+        setInlineStatus(form, friendlyError(error), 'error');
+    } finally {
+        form.dataset.busy = '';
+        button.disabled = false;
+        button.textContent = 'Eliminar';
+    }
+}
+
 async function updateOrderActuals(orderId, status, adminNote, itemUpdates, extraItems = []) {
     for (const item of itemUpdates) {
         const wasMissing = Boolean(item.was_missing);
@@ -1466,6 +1520,9 @@ async function handleClick(event) {
                 break;
             case "export-products":
                 await exportProductsXls();
+                break;
+            case "delete-catalog-product":
+                await confirmCatalogProductDeletion(actionNode);
                 break;
             case "reset-client-password":
                 await resetClientPassword(Number(actionNode.dataset.clientId), actionNode.dataset.clientName, actionNode.dataset.clientEmail);
@@ -3794,7 +3851,7 @@ function renderAdminProductsPage(products) {
                 <div class="section-head compact-section-head">
                     <div>
                         <h2>Editar productos actuales</h2>
-                        <p class="muted">Puedes cambiar precios y estado; cada producto conserva su imagen vinculada.</p>
+                        <p class="muted">Activo: se muestra en la app. Inactivo: se oculta y se conserva. Eliminar: se borra definitivamente del catálogo, manteniendo los pedidos anteriores.</p>
                     </div>
                     <button class="button primary" type="submit" data-busy-text="Guardando...">Guardar todos los cambios</button>
                 </div>
@@ -3819,6 +3876,7 @@ function renderAdminProductsPage(products) {
                                 <option value="1" ${product.is_active ? "selected" : ""}>Activo</option>
                                 <option value="0" ${product.is_active ? "" : "selected"}>Inactivo</option>
                             </select>
+                            <button class="button product-delete-button" type="button" data-action="delete-catalog-product" data-product-id="${product.id}" data-product-name="${e(productDisplayName(product))}" aria-label="Eliminar ${e(productDisplayName(product))}">Eliminar</button>
                         </div>
                     `).join("")}
                 </div>
@@ -4587,6 +4645,9 @@ function excelXml(value) {
 function buildRepeatSelections(order) {
     const values = {};
     for (const item of order.items || []) {
+        if (!item.product_id) {
+            continue;
+        }
         values[item.product_id] = {
             quantity: item.quantity,
             requested_unit: normalizeUnit(item.requested_unit),
