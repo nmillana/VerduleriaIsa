@@ -1,7 +1,12 @@
-const PRODUCT_IMAGE_CACHE = 'verduleria-isa-product-images-v20261204';
+const PRODUCT_IMAGE_CACHE = 'verduleria-isa-product-images-v20261204-storage-refresh';
 
 self.addEventListener('install', () => self.skipWaiting());
-self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));
+self.addEventListener('activate', (event) => {
+    const cleanup = caches.keys().then((keys) => Promise.all(keys
+        .filter((key) => key.startsWith('verduleria-isa-product-images-') && key !== PRODUCT_IMAGE_CACHE)
+        .map((key) => caches.delete(key)))).catch(() => {});
+    event.waitUntil(Promise.all([cleanup, self.clients.claim()]));
+});
 
 self.addEventListener('fetch', (event) => {
     if (event.request.method !== 'GET') {
@@ -15,19 +20,29 @@ self.addEventListener('fetch', (event) => {
     if (!storageImage && !localImage) {
         return;
     }
+    const immutable = localImage || /\/\d+\/catalog-[a-z0-9-]+\.(?:webp|png|jpg)$/i.test(url.pathname);
     event.respondWith((async () => {
         let cache;
+        let cached;
         try {
             cache = await caches.open(PRODUCT_IMAGE_CACHE);
-            const cached = await cache.match(event.request);
-            if (cached) {
+            cached = await cache.match(event.request);
+            if (cached && immutable) {
                 return cached;
             }
         } catch {}
-        const response = await fetch(event.request);
-        if (cache && (response.ok || response.type === 'opaque')) {
-            await cache.put(event.request, response.clone()).catch(() => {});
+        try {
+            const response = await fetch(event.request, {
+                cache: immutable ? 'default' : 'no-cache',
+                ...(storageImage ? { mode: 'cors', credentials: 'omit' } : {}),
+            });
+            if (response.ok && cache) {
+                await cache.put(event.request, response.clone()).catch(() => {});
+            }
+            return !response.ok && cached ? cached : response;
+        } catch (error) {
+            if (cached) return cached;
+            throw error;
         }
-        return response;
     })());
 });

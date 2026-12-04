@@ -68,7 +68,8 @@ const PRODUCT_IMAGE_CATALOG = Object.freeze(Object.fromEntries([
     ["chapsui-de-verduras.webp", "Chapsui de verduras.jpg", ["chapsui-de-verduras"]],
     ["chirimoya.webp", "Chirimoya.jpg", ["chirimoya", "chirimoya-kg"]],
     ["choclo-americano.webp", "Choclo Americano.jpg", ["choclo-americano", "choclo-americano-unidad"]],
-    ["choclo-grande.webp", "Choclo Grande.jpg", ["choclo-grande", "choclo-temporada"]],
+    ["choclo-grande.webp", "Choclo Grande.jpg", ["choclo-grande"]],
+    ["choclo-temporada.webp", "Choclo Temporada.jpeg", ["choclo-temporada"], ["Choclo Grande.jpg"]],
     ["ciboulette.webp", "Ciboulette.jpg", ["ciboulette"]],
     ["cilantro.webp", "Cilantro.jpg", ["cilantro"]],
     ["ciruelas.webp", "Ciruelas.jpg", ["ciruelas"]],
@@ -138,7 +139,8 @@ const PRODUCT_IMAGE_CATALOG = Object.freeze(Object.fromEntries([
     ["puerros.webp", "Puerros.jpg", ["puerros", "puerros-unidad"]],
     ["queque-casero.webp", "Queque casero.jpg", ["queque-casero"]],
     ["rabanos.webp", "Rabanos.jpg", ["rabanos", "rabanos-paquete"]],
-    ["repollo-morado.webp", "Repollo morado.jpg", ["repollo-morado", "repollo-morado-mitad"]],
+    ["repollo-morado.webp", "Repollo morado.jpg", ["repollo-morado"]],
+    ["repollo-morado-mitad.webp", "Repollo morado Mitad.jpeg", ["repollo-morado-mitad"], ["Repollo morado.jpg"]],
     ["repollo-picado.webp", "Repollo Picado.jpg", ["repollo-picado", "repollo-picado-bolsa"]],
     ["repollo-verde.webp", "Repollo verde.jpg", ["repollo-verde", "repollo-verde-mitad"]],
     ["repollo.webp", "Repollo.jpg", ["repollo", "repollo-unidad"]],
@@ -152,7 +154,7 @@ const PRODUCT_IMAGE_CATALOG = Object.freeze(Object.fromEntries([
     ["zapallo-butternut.webp", "Zapallo Butternut.jpg", ["zapallo-butternut", "zapallo-butternut-unidad"]],
     ["zapallo-camote.webp", "Zapallo Camote.jpg", ["zapallo-camote", "zapallo-camote-1-2", "zapallo-camote-trozo-1-2-kilo"]],
     ["zapallos-italianos.webp", "Zapallos Italianos.jpg", ["zapallos-italianos", "zapallos-italianos-unidad"]],
-    ["cereza.webp", "Cereza.jpg", ["Cereza", "Cereza Kg"].map(productImageSlug)],
+    ["cereza-actual.webp", "Cereza.jpeg", ["Cereza", "Cereza Kg"].map(productImageSlug), ["Cereza.jpg"]],
     ["esparragos.webp", "Esparragos.jpg", ["Esparragos", "Esparragos Kg"].map(productImageSlug)],
     ["helado-york-leche-65-unidades.webp", "Helado York Leche 65 Unidades.png", ["Helado York Leche 65 Unidades"].map(productImageSlug)],
     ["helados-york-agua-65-unidades.webp", "Helados York Agua 65 Unidades.png", ["Helados York Agua 65 Unidades"].map(productImageSlug)],
@@ -164,7 +166,7 @@ const PRODUCT_IMAGE_CATALOG = Object.freeze(Object.fromEntries([
     ["reineta.webp", "Reineta.jpg", ["Reineta"].map(productImageSlug)],
     ["tollo-fileteado.webp", "Tollo Fileteado.png", ["Tollo Fileteado"].map(productImageSlug)],
     ["tomillo.webp", "Tomillo.png", ["Tomillo"].map(productImageSlug)],
-].flatMap(([file, storagePath, names]) => names.map((name) => [name, { file, storagePath }]))));
+].flatMap(([file, storagePath, names, supersedes = []]) => names.map((name) => [name, { file, storagePath, supersedes }]))));
 const TEMP_ADMIN_PASSWORD = "verduleria";
 const SUPABASE_TIMEOUT_MS = 20000;
 
@@ -178,6 +180,9 @@ const state = {
     flash: null,
     initialized: false,
     productImageColumnAvailable: null,
+    productImageIndex: null,
+    productImageIndexLoadedAt: 0,
+    productImageIndexPromise: null,
 };
 
 const appRoot = document.getElementById("app");
@@ -780,7 +785,89 @@ async function fetchProducts(options = {}) {
         rows = await runQuery(buildProductsQuery(PRODUCT_BASE_FIELDS, options));
     }
 
-    return rows.map(normalizeProduct).sort((a, b) => compareProducts(a, b));
+    const products = rows.map(normalizeProduct).sort((a, b) => compareProducts(a, b));
+    if (state.role === 'admin' && state.productImageColumnAvailable !== false) {
+        try {
+            await syncStorageProductImages(products);
+        } catch (error) {
+            if (options.requireImageSync) throw error;
+            console.warn('No pude comprobar las fotos nuevas de Supabase.', error);
+        }
+    }
+    return products;
+}
+
+async function loadProductImageIndex() {
+    if (state.productImageIndex && Date.now() - state.productImageIndexLoadedAt < 60000) {
+        return state.productImageIndex;
+    }
+    if (!state.productImageIndexPromise) {
+        state.productImageIndexPromise = (async () => {
+            const files = [];
+            for (let offset = 0; ; offset += 1000) {
+                const { data, error } = await withSupabaseTimeout(
+                    state.client.storage.from(PRODUCT_IMAGE_BUCKET).list('', { limit: 1000, offset, sortBy: { column: 'updated_at', order: 'desc' } }),
+                    'Supabase no respondió al comprobar las fotos del catálogo.'
+                );
+                if (error) throw error;
+                files.push(...(data || []).filter((file) => file.id && /\.(jpe?g|png|webp)$/i.test(file.name)));
+                if (!data || data.length < 1000) break;
+            }
+            state.productImageIndex = files;
+            state.productImageIndexLoadedAt = Date.now();
+            return files;
+        })().finally(() => { state.productImageIndexPromise = null; });
+    }
+    return state.productImageIndexPromise;
+}
+
+function productStorageImagePath(url) {
+    const base = productStorageBaseUrl();
+    if (!base || !url) return '';
+    try {
+        const parsed = new URL(url);
+        if (!parsed.href.startsWith(`${base}/`)) return '';
+        return decodeURIComponent(parsed.pathname.slice(new URL(base).pathname.length + 1));
+    } catch { return ''; }
+}
+
+function newestStorageProductImage(product, files) {
+    const entry = productImageCatalogEntry(product);
+    const names = [product.display_name, product.name, [productDisplayName(product), product.presentation].filter(Boolean).join(' ')].filter(Boolean).map(productImageSlug);
+    const aliases = [entry?.storagePath, ...(entry?.supersedes || [])].filter(Boolean).map((name) => productImageSlug(name.replace(/\.[^.]+$/, '')));
+    const matches = files.map((file) => {
+        const stem = productImageSlug(file.name.replace(/\.[^.]+$/, ''));
+        const score = names.includes(stem) ? stem.split('-').length + 10 : aliases.includes(stem) ? 1 : 0;
+        return { file, score, timestamp: Date.parse(file.updated_at || file.created_at) };
+    }).filter((match) => match.score && Number.isFinite(match.timestamp)).sort((a, b) => b.score - a.score || b.timestamp - a.timestamp);
+    const newest = matches[0];
+    if (!newest) return '';
+    const savedUrl = safeProductImageUrl(product.image_url);
+    const savedPath = productStorageImagePath(savedUrl);
+    if (savedUrl && !savedPath) return ''; // Keep explicit photos hosted elsewhere.
+    const generated = savedPath.match(/^\d+\/catalog-([a-z0-9]+)-[a-z0-9]+\.(?:webp|png|jpg)$/i);
+    if (generated && newest.timestamp <= parseInt(generated[1], 36)) return '';
+    if (savedPath && !generated && !matches.some((match) => match.file.name === savedPath) && !(entry?.supersedes || []).includes(savedPath)) return '';
+    if (savedPath === newest.file.name && !new URL(savedUrl).searchParams.has('v') && newest.timestamp <= Date.parse(product.updated_at)) return '';
+    return `${productStorageBaseUrl()}/${encodeURIComponent(newest.file.name)}?v=${newest.timestamp}`;
+}
+
+async function syncStorageProductImages(products) {
+    if (state.role !== 'admin') return;
+    const files = await loadProductImageIndex();
+    let cursor = 0;
+    async function worker() {
+        while (cursor < products.length) {
+            const product = products[cursor++];
+            const imageUrl = newestStorageProductImage(product, files);
+            if (!imageUrl || imageUrl === product.image_url) continue;
+            let query = state.client.from('products').update({ image_url: imageUrl }).eq('id', product.id);
+            query = product.image_url ? query.eq('image_url', product.image_url) : query.is('image_url', null);
+            const rows = await runQuery(query.select('id'));
+            if (rows.some((row) => Number(row.id) === product.id)) product.image_url = imageUrl;
+        }
+    }
+    await Promise.all(Array.from({ length: Math.min(4, products.length) }, worker));
 }
 
 function buildProductsQuery(fields, options = {}) {
@@ -1521,6 +1608,9 @@ async function handleClick(event) {
             case "export-products":
                 await exportProductsXls();
                 break;
+            case "refresh-product-images":
+                await refreshAdminProductImages(actionNode);
+                break;
             case "delete-catalog-product":
                 await confirmCatalogProductDeletion(actionNode);
                 break;
@@ -2049,6 +2139,27 @@ async function submitProductsBulkSave(form) {
     }
     state.flash = { tone: "notice", message: `${rows.length} productos guardados.` };
     await renderCurrentRoute();
+}
+
+async function refreshAdminProductImages(button) {
+    const form = button.closest('form');
+    if (state.role !== 'admin' || !form || form.dataset.busy === '1') return;
+    form.dataset.busy = '1';
+    button.disabled = true;
+    try {
+        state.productImageIndexLoadedAt = 0;
+        const products = await fetchProducts({ includeInactive: true, requireImageSync: true });
+        for (const product of products) {
+            const thumb = form.querySelector(`[data-product-row] [name="product_id"][value="${product.id}"]`)?.closest('[data-product-row]')?.querySelector('img');
+            if (thumb) thumb.outerHTML = renderProductThumb(product, 'product-thumb small');
+        }
+        setInlineStatus(form, 'Fotos actualizadas desde Supabase. Los demás cambios pendientes se conservaron.');
+    } catch (error) {
+        setInlineStatus(form, friendlyError(error), 'error');
+    } finally {
+        form.dataset.busy = '';
+        button.disabled = false;
+    }
 }
 
 function readProductFormValues(container) {
@@ -2787,8 +2898,10 @@ function productImageSrc(product) {
 
 function productImageCandidates(product) {
     const savedUrl = safeProductImageUrl(product.image_url);
+    const entry = productImageCatalogEntry(product);
+    const superseded = entry?.supersedes.includes(productStorageImagePath(savedUrl)) && !new URL(savedUrl).searchParams.has('v');
     const candidates = [
-        savedUrl,
+        superseded ? productCatalogStorageImageUrl(product) : savedUrl,
         productLocalImageSrc(product),
         productCatalogStorageImageUrl(product),
         productFallbackImageSrc(),
@@ -2917,7 +3030,7 @@ function productImageCatalogEntry(product) {
         product.name,
         [productDisplayName(product), product.presentation].filter(Boolean).join(' '),
         productDisplayName(product),
-    ];
+    ].filter(Boolean).sort((a, b) => productImageSlug(b).split('-').length - productImageSlug(a).split('-').length);
     for (const name of names.filter(Boolean)) {
         const slug = productImageSlug(name);
         if (Object.hasOwn(PRODUCT_IMAGE_CATALOG, slug)) {
@@ -3853,14 +3966,16 @@ function renderAdminProductsPage(products) {
                         <h2>Editar productos actuales</h2>
                         <p class="muted">Activo: se muestra en la app. Inactivo: se oculta y se conserva. Eliminar: se borra definitivamente del catálogo, manteniendo los pedidos anteriores.</p>
                     </div>
-                    <button class="button primary" type="submit" data-busy-text="Guardando...">Guardar todos los cambios</button>
+                    <div class="hero-actions">
+                        <button class="button ghost" type="button" data-action="refresh-product-images">Actualizar fotos</button>
+                        <button class="button primary" type="submit" data-busy-text="Guardando...">Guardar todos los cambios</button>
+                    </div>
                 </div>
                 <div class="table-stack">
                     ${products.map((product) => `
                         <div class="table-form-row product-admin-row" data-product-row>
                             <input type="hidden" name="product_id" value="${product.id}">
                             <input type="hidden" name="name" value="${e(product.name)}">
-                            <input type="hidden" name="image_url" value="${e(product.image_url || productCatalogStorageImageUrl(product))}">
                             <label class="product-image-editor">
                                 ${renderProductThumb(product, "product-thumb small")}
                                 <span>Cambiar foto</span>

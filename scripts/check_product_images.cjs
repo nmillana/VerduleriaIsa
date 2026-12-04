@@ -9,6 +9,7 @@ const context = {
     window: { VERDULERIA_CONFIG: { SUPABASE_URL: 'https://catalog.example' }, setTimeout, clearTimeout },
     document: { getElementById: () => ({}), addEventListener() {} },
     URLSearchParams,
+    URL,
 };
 vm.createContext(context);
 vm.runInContext(fs.readFileSync(process.env.VERDULERIA_APP_PATH || path.join(root, 'docs/static/app.js'), 'utf8'), context);
@@ -27,7 +28,7 @@ const cases = [
     ['Alfajor Frambuesa Manjar', 'Alfajor Frambuesa Manjar.jpg', 'alfajor-frambuesa-manjar.webp'],
     ['Bolsas de basura Municipal 10 Unidades', 'Bolsas de basura municipal.jpg', 'bolsas-de-basura-municipal.webp'],
     ['Mongoliana (Dientes de dragon, Cebollín, Pimentón y Champiñon)', 'Mongoliana.jpg', 'mongoliana.webp'],
-    ['Cereza', 'Cereza.jpg', 'cereza.webp'],
+    ['Cereza', 'Cereza.jpeg', 'cereza-actual.webp'],
     ['Hinojo', 'Hinojo Unidad.png', 'hinojo-unidad.webp'],
 ];
 for (const [name, storage, local] of cases) {
