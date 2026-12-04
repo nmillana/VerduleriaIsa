@@ -7445,3 +7445,26 @@ nav.mobile-bottom-nav.client-top-nav.has-admin {
         min-width: 0;
     }
 }
+.product-image-editor {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    gap: 0.25rem;
+    cursor: pointer;
+    font-size: 0.68rem;
+    color: var(--primary, #14703b);
+}
+.product-image-editor input[type="file"] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+.product-image-editor:focus-within {
+    outline: 2px solid currentColor;
+    outline-offset: 3px;
+    border-radius: 6px;
+}

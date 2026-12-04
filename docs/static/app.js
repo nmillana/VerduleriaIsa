@@ -26,121 +26,145 @@ const ADMIN_ACCESS_EMAILS = new Set(["isabelsoledadster@gmail.com", "nataliamill
 const PRODUCT_BASE_FIELDS = "id,name,display_name,presentation,category,estimated_price,is_active,created_at,updated_at";
 const PRODUCT_FIELDS_WITH_IMAGE = `${PRODUCT_BASE_FIELDS},image_url`;
 const UNIT_CHOICES = [["kg", "Kg"], ["unidad", "Unidad"]];
-const PRODUCT_PHOTO_BASE = 'https://www.themealdb.com/images/ingredients';
-const PRODUCT_PHOTO_VARIANT = '-medium';
 const PRODUCT_IMAGE_BUCKET = 'product-images';
-const PRODUCT_STORAGE_IMAGE_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.webp'];
 const MAX_PRODUCT_IMAGE_UPLOAD_BYTES = 6 * 1024 * 1024;
-const CATEGORY_PHOTO_TERMS = {
-    frutas: 'Apples',
-    verduras_hortalizas: 'Carrots',
-    hojas_ensaladas: 'Lettuce',
-    hierbas_alinos: 'Parsley',
-    listos_cocinar: 'Mixed Peppers',
-    legumbres_frutos_aceitunas: 'Chickpeas',
-    huevos_despensa: 'Eggs',
-    pescados_mariscos: 'Salmon',
-};
-const PRODUCT_PHOTO_TERMS = [
-    [/chirimoya|cherimoya/, 'Pears'],
-    [/frutilla|strawberry/, 'Strawberries'],
-    [/kiwi/, 'Kiwi'],
-    [/mandarina|tangerine/, 'Orange'],
-    [/mango/, 'Mango'],
-    [/manzana verde/, 'Bramley Apples'],
-    [/manzana|apple/, 'Apples'],
-    [/naranja|orange/, 'Orange'],
-    [/palta|avocado/, 'Avocado'],
-    [/pera|pear/, 'Pears'],
-    [/pina|pineapple/, 'Pineapple Chunks'],
-    [/platano|banana/, 'Banana'],
-    [/uva|grape/, 'Raisins'],
-    [/arandano|blueberry/, 'Blueberries'],
-    [/ciruela|plum/, 'Plum Jam'],
-    [/durazno|nectarin|peach/, 'Peaches'],
-    [/frambuesa|raspberry/, 'Raspberries'],
-    [/melon/, 'Orange'],
-    [/pepino dulce/, 'Pears'],
-    [/sandia|watermelon/, 'Orange'],
-    [/tuna/, 'Pears'],
-    [/acelga|chard/, 'Spinach'],
-    [/alcachofa|artichoke/, 'Jerusalem Artichokes'],
-    [/ajo|garlic/, 'Garlic'],
-    [/betarraga|beterraga|beet/, 'Beetroot'],
-    [/brocoli|broccoli/, 'Broccoli'],
-    [/bruselas|brucelas|brussels/, 'Brussels Sprouts'],
-    [/brotes de alfalfa|alfalfa/, 'Bean Sprouts'],
-    [/camote|sweet potato/, 'Sweet Potatoes'],
-    [/cebolla en escabeche/, 'Onion'],
-    [/cebolla morada/, 'Red Onions'],
-    [/cebolla|onion/, 'Onion'],
-    [/champinon|champinones|mushroom/, 'Mushrooms'],
-    [/coliflor|cauliflower/, 'Cabbage'],
-    [/choclo|corn/, 'Sweetcorn'],
-    [/espinaca|spinach/, 'Spinach'],
-    [/lechuga|lettuce/, 'Lettuce'],
-    [/limon|lemon/, 'Lemon'],
-    [/mizuna/, 'Rocket'],
-    [/apio picado/, 'Celery'],
-    [/apio|celery/, 'Celery'],
-    [/\bpapa\b|\bpapas\b|potato/, 'Potatoes'],
-    [/pepino|cucumber/, 'Cucumber'],
-    [/pimenton rojo|red pepper/, 'Red Pepper'],
-    [/pimenton verde|green pepper/, 'Green Pepper'],
-    [/pimenton amarillo|yellow pepper/, 'Yellow Pepper'],
-    [/porotos verdes picados/, 'Green Beans'],
-    [/porotos verdes|green beans/, 'Green Beans'],
-    [/rabano|radish/, 'Radish'],
-    [/repollo picado/, 'Cabbage'],
-    [/repollo morado/, 'Red Cabbage'],
-    [/repollo|cabbage/, 'Cabbage'],
-    [/pulpa de tomate/, 'Tomato Puree'],
-    [/tomate cherry/, 'Grape Tomatoes'],
-    [/tomate|tomato/, 'Tomato'],
-    [/zanahoria|carrot/, 'Carrots'],
-    [/zapallo butternut|butternut/, 'Butternut Squash'],
-    [/zapallo italiano|zucchini/, 'Courgettes'],
-    [/zapallo|squash/, 'Squash'],
-    [/cazuela/, 'Carrots'],
-    [/carbonada/, 'Mixed Peppers'],
-    [/arveja|pea/, 'Peas'],
-    [/haba|broad beans/, 'Broad Beans'],
-    [/chapsui|chop suey/, 'Mixed Peppers'],
-    [/mongoliana/, 'Bean Sprouts'],
-    [/dientes de dragon|bean sprouts/, 'Bean Sprouts'],
-    [/aji verde|green chili/, 'Green Chilli'],
-    [/cebollin|spring onion/, 'Spring Onions'],
-    [/ciboulette|chives/, 'Chives'],
-    [/cilantro|coriander/, 'Cilantro Leaves'],
-    [/perejil|parsley/, 'Parsley'],
-    [/puerro|leek/, 'Leek'],
-    [/albahaca|basil/, 'Fresh Basil'],
-    [/jengibre|genjibre|ginger/, 'Ginger'],
-    [/garbanzo|chickpea/, 'Chickpeas'],
-    [/lenteja|lentil/, 'Lentils'],
-    [/pinon|pine nuts/, 'Pine Nuts'],
-    [/poroto granado/, 'Pinto Beans'],
-    [/poroto|bean/, 'Pinto Beans'],
-    [/aceituna verde/, 'Green Olives'],
-    [/aceituna|olive/, 'Black Olives'],
-    [/almendra|almond/, 'Almonds'],
-    [/nuez|nueces|walnut/, 'Walnuts'],
-    [/mani|peanut/, 'Peanuts'],
-    [/pescado|fish|salmon|atun|reineta|merluza|congrio/, 'Salmon'],
-    [/marisco|shrimp|camaron|chorito|macha|almeja|ostion|jaiba|locos/, 'Shrimp'],
-    [/huevo de codorniz|quail egg/, 'Eggs'],
-    [/huevo|egg/, 'Eggs'],
-    [/miel|honey/, 'Honey'],
-    [/mermelada.*frutilla/, 'Raspberry Jam'],
-    [/mermelada.*damasco/, 'Apricot Jam'],
-    [/mermelada|jam/, 'Jam'],
-    [/loco cocido|seafood/, 'Clams'],
-    [/queque|cake/, 'Shortcrust Pastry'],
-    [/alfajor/, 'Shortcrust Pastry'],
-    [/cuchufli/, 'Shortcrust Pastry'],
-    [/bolsa de basura/, 'Cabbage'],
-    [/longaniza|sausage/, 'Sausages'],
-];
+const PRODUCT_CATALOG_IMAGE_MAX_SIZE = 640;
+// Exact aliases and case-sensitive Storage filenames audited against the catalog.
+// A product keeps its own photo if Storage fails; unknown products use a neutral image.
+const PRODUCT_IMAGE_CATALOG = Object.freeze(Object.fromEntries([
+    ["aceitunas-moradas-amargas.webp", "Aceitunas moradas amargas.jpg", ["aceitunas-moradas-amargas", "aceitunas-moradas-amargas-1-2-kilo"]],
+    ["aceitunas-verdes.webp", "Aceitunas verdes.jpg", ["aceitunas-verdes", "aceitunas-verdes-1-2"]],
+    ["aceitunas.webp", "Aceitunas.jpg", ["aceitunas", "aceitunas-1-2-kilo"]],
+    ["acelga.webp", "Acelga.jpg", ["acelga", "acelga-paquete-grande", "mata-de-acelga"]],
+    ["aji-verde.webp", "Aji Verde.jpg", ["aji-verde", "aji-verde-unidad"]],
+    ["ajo.webp", "Ajo.jpg", ["ajo", "ajo-malla", "ajo-malla-5-unidades"]],
+    ["albahaca.webp", "Albahaca.jpg", ["albahaca", "albahaca-mata"]],
+    ["alcachofa.webp", "Alcachofa.jpg", ["alcachofa", "alcachofa-unidad"]],
+    ["alfajor-bon-o-bon.webp", "Alfajor Bon o Bon.jpg", ["alfajor-bon-o-bon"]],
+    ["alfajor-frambuesa-manjar.webp", "Alfajor Frambuesa Manjar.jpg", ["alfajor-frambuesa-manjar"]],
+    ["alfajor-manjar.webp", "Alfajor Manjar.jpg", ["alfajor-manjar"]],
+    ["alfajor-oreo-manjar.webp", "Alfajor Oreo Manjar.jpg", ["alfajor-oreo-manjar"]],
+    ["almendras-confitadas.webp", "Almendras confitadas.jpg", ["alemendras-confitadas-100-grs", "almendras-confitadas"]],
+    ["almendras.webp", "Almendras.jpg", ["almendras", "almendras-500grs"]],
+    ["apio-picado.webp", "Apio Picado.jpg", ["apio-picado", "apio-picado-bolsa"]],
+    ["apio.webp", "Apio.jpg", ["apio", "mata-de-apio-unidad"]],
+    ["arandanos.webp", "", ["arandanos", "arandanos-1-4"]],
+    ["arvejas-desgranadas.webp", "Arvejas desgranadas.jpg", ["arvejas-desgranadas", "arverjas-desgranadas-130-grs"]],
+    ["betarraga.webp", "Betarraga.jpg", ["betarraga", "beterraga-paquete-5-unidades"]],
+    ["bolsa-de-cazuela.webp", "Bolsa de cazuela.jpg", ["bolsa-de-cazuela", "bolsa-de-cazuela-trozo-de-zapallo-amarillo-italiano-zanahoria-pimenton-poroto-verde-choclo-para-3-personasa"]],
+    ["bolsas-de-basura-municipal.webp", "Bolsas de basura municipal.jpg", ["bolsas-de-basura-municipal", "bolsas-de-basura-municipal-10-unidades"]],
+    ["brocoli.webp", "Brocoli.jpg", ["brocoli", "brocoli-unidad"]],
+    ["brotes-de-alfalfa.webp", "Brotes de Alfalfa.jpg", ["brotes-de-alfalfa", "brotes-de-alfalfa-bandeja"]],
+    ["bruselas.webp", "Bruselas.jpg", ["brucelas-1-4", "bruselas"]],
+    ["camote.webp", "Camote.jpg", ["camote", "camote-kg"]],
+    ["carbonada.webp", "Carbonada.jpg", ["carbonada", "carbonada-zapallo-amarillo-italiano-zanahoria-y-espinaca"]],
+    ["cebolla-en-escabeche.webp", "Cebolla en escabeche.jpg", ["cebolla-en-escabeche", "cebolla-en-escabeche-500-grs"]],
+    ["cebolla-morada.webp", "Cebolla Morada.jpg", ["cebolla-morada", "cebolla-morada-unidad"]],
+    ["cebollas-nuevas.webp", "Cebollas Nuevas.jpg", ["cebollas-nuevas", "cebollas-nuevas-kg"]],
+    ["cebollas.webp", "Cebollas.jpg", ["cebollas", "cebollas-kg"]],
+    ["cebollin.webp", "Cebollin.jpg", ["cebollin", "cebollin-3-unidades"]],
+    ["champinones-picados.webp", "Champinones picados.jpg", ["champinones-picados"]],
+    ["champinones.webp", "Champinones.jpg", ["champinon-1-4", "champinones", "champinones-1-4"]],
+    ["chapsui-de-verduras.webp", "Chapsui de verduras.jpg", ["chapsui-de-verduras"]],
+    ["chirimoya.webp", "Chirimoya.jpg", ["chirimoya", "chirimoya-kg"]],
+    ["choclo-americano.webp", "Choclo Americano.jpg", ["choclo-americano", "choclo-americano-unidad"]],
+    ["choclo-grande.webp", "Choclo Grande.jpg", ["choclo-grande", "choclo-temporada"]],
+    ["ciboulette.webp", "Ciboulette.jpg", ["ciboulette"]],
+    ["cilantro.webp", "Cilantro.jpg", ["cilantro"]],
+    ["ciruelas.webp", "Ciruelas.jpg", ["ciruelas"]],
+    ["coliflor.webp", "Coliflor.jpg", ["coliflor", "coliflor-unidad"]],
+    ["cuchufli.webp", "Cuchufli.jpg", ["cuchufli", "cuchufli-4-1000"]],
+    ["dientes-de-dragon.webp", "Dientes de dragon.jpg", ["dientes-de-dragon"]],
+    ["durazno-nectarin.webp", "Durazno nectarin.jpg", ["durazno-nectarin", "durazno-nectarin-kg"]],
+    ["durazno-platano.webp", "Durazno platano.jpg", ["durazno-platano", "durazno-platano-kg"]],
+    ["espinacas.webp", "Espinacas.jpg", ["espinacas", "espinacas-kg", "espinacas-paquete-1-2-kg"]],
+    ["frambuesas.webp", "Frambuesas.jpg", ["frambuesas", "frambuesas-1-4"]],
+    ["frutillas.webp", "Frutillas.jpg", ["frutillas", "frutillas-kg"]],
+    ["garbanzos.webp", "Garbanzos.jpg", ["garbanzos", "garbanzos-1-2", "garbanzos-kg"]],
+    ["habas-desgranadas.webp", "Habas desgranadas.jpg", ["habas-desgranadas", "habas-desgranadas-130-grs"]],
+    ["huevos-blancos-extra.webp", "Huevos blancos extra.jpg", ["huevos-blancos-extra", "huevos-blancos-extra-unidad"]],
+    ["huevos-de-campo.webp", "Huevos de campo.jpg", ["huevos-de-campo", "huevos-de-campo-12-unidaes"]],
+    ["huevos-de-codorniz.webp", "Huevos de codorniz.jpg", ["huevos-de-codorniz", "huevos-de-codorniz-24-unidades"]],
+    ["huevos-de-color-extra.webp", "Huevos de color extra.jpg", ["huevos-de-color-extra", "huevos-de-color-extra-c-u", "huevos-de-color-extra-unidad"]],
+    ["huevos-de-color-super-extra.webp", "Huevos de color super extra.jpg", ["huevos-de-color-super-extra", "huevos-de-color-super-extra-c-u"]],
+    ["huevos-jumbo.webp", "Huevos jumbo.jpg", ["huevos-jumbo", "huevos-jumbo-c-u", "huevos-jumbo-unidad"]],
+    ["jengibre.webp", "Jengibre.jpg", ["genjibre-100-grs", "jengibre"]],
+    ["kiwi.webp", "Kiwi.jpg", ["kiwi", "kiwi-kg"]],
+    ["lechuga-costina.webp", "Lechuga Costina.jpg", ["lechuga-costina"]],
+    ["lechuga-escarola.webp", "Lechuga Escarola.jpg", ["lechuga-escarola", "lechuga-escarola-unidad"]],
+    ["lechuga-espanola.webp", "Lechuga Espanola.jpg", ["lechuga-espanola", "lechugas-espanola-unidad"]],
+    ["lechuga-marina.webp", "Lechuga Marina.jpg", ["lechuga-marina", "lechugas-marina-unidad"]],
+    ["lechuga-milanesa.webp", "Lechuga Milanesa.jpg", ["lechuga-milanesa", "lechuga-milanesa-unidad"]],
+    ["lentejas.webp", "Lentejas.jpg", ["lentejas", "lentejas-1-2", "lentejas-kg"]],
+    ["limones.webp", "Limones.png", ["limones", "limones-kg"]],
+    ["locos-cocidos.webp", "Locos cocidos.jpg", ["locos-cocidos", "locos-cocidos-2-a-3-unidades"]],
+    ["mandarinas.webp", "Mandarinas.jpg", ["mandarinas", "mandarinas-kg"]],
+    ["mango.webp", "Mango.jpg", ["mango", "mango-unidad"]],
+    ["mani-confitado.webp", "Mani confitado.jpg", ["mani-confitado", "mani-confitado-250-grs"]],
+    ["mani-tostado.webp", "Mani tostado.jpg", ["mani-tostado", "mani-tostado-250-grs"]],
+    ["manzanas-fuji.webp", "Manzanas Fuji.jpg", ["manzanas-fuji", "manzanas-fuji-kg"]],
+    ["manzanas-pink-lady.webp", "Manzanas Pink Lady.jpg", ["manzanas-pink-lady", "manzanas-pink-lady-kg"]],
+    ["manzanas-verdes.webp", "Manzanas Verdes.jpg", ["manzanas-verdes", "manzanas-verdes-kg"]],
+    ["melon-tuna.webp", "Melon Tuna.jpg", ["melon-tuna"]],
+    ["mermelada-de-damasco.webp", "Mermelada de Damasco.jpg", ["mermelada-420-grs-damasco", "mermelada-de-damasco"]],
+    ["mermelada-de-frutilla.webp", "", ["mermelada-420-grs-frutilla", "mermelada-de-frutilla"]],
+    ["mermelada-de-mora.webp", "Mermelada de Mora.jpg", ["mermelada-420-grs-mora", "mermelada-de-mora"]],
+    ["mermelada-de-papaya.webp", "Mermelada de Papaya.jpg", ["mermelada-420-grs-papaya", "mermelada-de-papaya"]],
+    ["miel.webp", "Miel.jpg", ["miel", "miel-500-grs", "miel-kg"]],
+    ["mizuna.webp", "Mizuna.jpg", ["mizuna", "mizuna-1-4"]],
+    ["mongoliana.webp", "Mongoliana.jpg", ["mongoliana", "mongoliana-dientes-de-dragon-cebollin-pimenton-y-champinon"]],
+    ["naranjas.webp", "Naranjas.jpg", ["naranjas", "naranjas-kg"]],
+    ["nueces.webp", "Nueces.jpg", ["nueces", "nueces-500-grs"]],
+    ["paltas.webp", "Paltas.jpg", ["paltas", "paltas-kg"]],
+    ["papas-baston.webp", "Papas Baston Naturales.jpg", ["papas-baston", "papas-baston-naturales"]],
+    ["papas.webp", "Papas.jpg", ["papas", "papas-kg"]],
+    ["pepino-dulce.webp", "Pepino dulce.jpg", ["pepino-dulce", "pepino-dulce-kg"]],
+    ["pepinos.webp", "Pepinos.jpg", ["pepinos", "pepinos-unidad"]],
+    ["peras.webp", "Peras.jpg", ["peras", "peras-kg"]],
+    ["perejil.webp", "Perejil.jpg", ["perejil"]],
+    ["pimenton-amarillo.webp", "Pimenton amarillo.jpg", ["pimenton-amarillo", "pimenton-amarillo-unidad"]],
+    ["pimenton-rojo.webp", "Pimenton rojo.jpg", ["pimenton-rojo", "pimenton-rojo-unidad"]],
+    ["pimenton-verde.webp", "Pimenton verde.jpg", ["pimenton-verde", "pimenton-verde-unidad"]],
+    ["pina-pelada.webp", "Pina Pelada.jpg", ["pina-pelada"]],
+    ["pina.webp", "Pina.jpg", ["pina", "pina-unidad"]],
+    ["pinones.webp", "Pinones.jpg", ["pinones", "pinones-kg"]],
+    ["platanos.webp", "Platanos.jpg", ["platanos", "platanos-kg"]],
+    ["poroto-burro.webp", "Poroto burro.jpg", ["poroto-burro", "poroto-burro-1-2", "poroto-burro-kg"]],
+    ["poroto-payar.webp", "Poroto payar.jpg", ["poroto-payar", "poroto-payar-1-2", "poroto-payar-kg"]],
+    ["poroto-pelado.webp", "Poroto pelado.jpg", ["poroto-pelado", "poroto-pelado-1-2", "poroto-pelado-kg"]],
+    ["porotos-granados.webp", "Porotos granados.jpg", ["bolsa-de-porotos-granados", "porotos-granados", "porotos-granados-kg", "porotos-granados-x-kilo"]],
+    ["porotos-verdes-picados.webp", "Porotos verdes picados.jpg", ["porotos-verdes-picados", "porotos-verdes-picados-bandeja-con-200grs-aprox"]],
+    ["porotos-verdes.webp", "Porotos verdes.jpg", ["porotos-verdes", "porotos-verdes-kg"]],
+    ["puerros.webp", "Puerros.jpg", ["puerros", "puerros-unidad"]],
+    ["queque-casero.webp", "Queque casero.jpg", ["queque-casero"]],
+    ["rabanos.webp", "Rabanos.jpg", ["rabanos", "rabanos-paquete"]],
+    ["repollo-morado.webp", "Repollo morado.jpg", ["repollo-morado", "repollo-morado-mitad"]],
+    ["repollo-picado.webp", "Repollo Picado.jpg", ["repollo-picado", "repollo-picado-bolsa"]],
+    ["repollo-verde.webp", "Repollo verde.jpg", ["repollo-verde", "repollo-verde-mitad"]],
+    ["repollo.webp", "Repollo.jpg", ["repollo", "repollo-unidad"]],
+    ["salmon.webp", "Salmon.jpg", ["salmon"]],
+    ["sandia-por-trozo.webp", "Sandia por trozo.jpg", ["sandia-por-trozo", "sandia-por-trozo-kg", "sandia-x-trozo-precio-x-kg"]],
+    ["tomate-cherry.webp", "Tomate cherry.jpg", ["tomate-cherry", "tomates-cherry-1-4-kg"]],
+    ["tomates.webp", "Tomates.jpg", ["tomates", "tomates-kg"]],
+    ["tunas.webp", "Tunas.jpg", ["tunas", "tunas-kg"]],
+    ["uvas-sin-pepa.webp", "Uvas sin pepa.jpg", ["uva-sin-pepa", "uvas-sin-pepa"]],
+    ["zanahorias.webp", "Zanahorias.jpg", ["zanahorias", "zanahorias-kg"]],
+    ["zapallo-butternut.webp", "Zapallo Butternut.jpg", ["zapallo-butternut", "zapallo-butternut-unidad"]],
+    ["zapallo-camote.webp", "Zapallo Camote.jpg", ["zapallo-camote", "zapallo-camote-1-2", "zapallo-camote-trozo-1-2-kilo"]],
+    ["zapallos-italianos.webp", "Zapallos Italianos.jpg", ["zapallos-italianos", "zapallos-italianos-unidad"]],
+    ["cereza.webp", "Cereza.jpg", ["Cereza", "Cereza Kg"].map(productImageSlug)],
+    ["esparragos.webp", "Esparragos.jpg", ["Esparragos", "Esparragos Kg"].map(productImageSlug)],
+    ["helado-york-leche-65-unidades.webp", "Helado York Leche 65 Unidades.png", ["Helado York Leche 65 Unidades"].map(productImageSlug)],
+    ["helados-york-agua-65-unidades.webp", "Helados York Agua 65 Unidades.png", ["Helados York Agua 65 Unidades"].map(productImageSlug)],
+    ["helados-york-leche-30-unidades.webp", "Helados York Leche 30 Unidades.png", ["Helados York Leche 30 Unidades"].map(productImageSlug)],
+    ["hinojo-unidad.webp", "Hinojo Unidad.png", ["Hinojo"].map(productImageSlug)],
+    ["locos.webp", "Locos.png", ["Locos"].map(productImageSlug)],
+    ["menta-fresca.webp", "Menta Fresca.png", ["Menta Fresca"].map(productImageSlug)],
+    ["pomleos.webp", "Pomleos.png", ["Pomleos"].map(productImageSlug)],
+    ["reineta.webp", "Reineta.jpg", ["Reineta"].map(productImageSlug)],
+    ["tollo-fileteado.webp", "Tollo Fileteado.png", ["Tollo Fileteado"].map(productImageSlug)],
+    ["tomillo.webp", "Tomillo.png", ["Tomillo"].map(productImageSlug)],
+].flatMap(([file, storagePath, names]) => names.map((name) => [name, { file, storagePath }]))));
 const TEMP_ADMIN_PASSWORD = "verduleria";
 const SUPABASE_TIMEOUT_MS = 20000;
 
@@ -1126,28 +1150,29 @@ async function saveProduct(values) {
     }
 
     try {
-        await saveProductMutation(values.id, payload, displayName);
+        return await saveProductMutation(values.id, payload, displayName);
     } catch (error) {
         if (!isMissingProductImageColumn(error) || imageUrl || !hasImageUrlField) {
             throw error;
         }
-        await saveProductMutation(values.id, withoutImageUrl(payload), displayName);
+        return await saveProductMutation(values.id, withoutImageUrl(payload), displayName);
     }
 }
 
 async function saveProductMutation(productId, payload, displayName) {
     if (productId) {
-        await runQuery(
+        const rows = await runQuery(
             state.client
                 .from("products")
                 .update(payload)
                 .eq("id", productId)
                 .select("id")
         );
-        return;
+        return rows[0]?.id || productId;
     }
 
-    await runQuery(state.client.from("products").insert({ ...payload, name: displayName }).select("id"));
+    const rows = await runQuery(state.client.from("products").insert({ ...payload, name: displayName }).select("id"));
+    return rows[0]?.id;
 }
 
 function withoutImageUrl(payload) {
@@ -1937,7 +1962,7 @@ async function submitClientOrder(form) {
 
 async function submitProductSave(form) {
     const values = readProductFormValues(form);
-    await saveProduct(values);
+    values.id = await saveProduct(values);
 
     if (values.image_file) {
         try {
@@ -1959,7 +1984,11 @@ async function submitProductsBulkSave(form) {
         return;
     }
     for (const row of rows) {
-        await saveProduct(readProductFormValues(row));
+        const values = readProductFormValues(row);
+        values.id = await saveProduct(values);
+        if (values.image_file) {
+            await uploadProductImage(values.image_file, values);
+        }
     }
     state.flash = { tone: "notice", message: `${rows.length} productos guardados.` };
     await renderCurrentRoute();
@@ -2681,7 +2710,7 @@ function renderClientOrderCard(order) {
 function renderProductThumb(product, className = 'product-thumb') {
     const candidates = productImageCandidates(product);
     const [src, ...fallbacks] = candidates;
-    return `<img class='${e(className)}' src='${e(src)}' alt='${e(productDisplayName(product))}' loading='lazy' referrerpolicy='no-referrer' data-fallbacks='${e(fallbacks.join('|'))}' onerror='swapProductImageFallback(this)'>`;
+    return `<img class='${e(className)}' src='${e(src)}' alt='${e(productDisplayName(product))}' loading='lazy' decoding='async' width='320' height='240' referrerpolicy='no-referrer' data-fallbacks='${e(fallbacks.join('|'))}' onerror='swapProductImageFallback(this)'>`;
 }
 
 function swapProductImageFallback(image) {
@@ -2702,30 +2731,12 @@ function productImageSrc(product) {
 function productImageCandidates(product) {
     const savedUrl = safeProductImageUrl(product.image_url);
     const candidates = [
-        ...productStorageImageUrls(product),
         savedUrl,
-        productPhotoUrl(productPhotoTerms(product)),
-        productFallbackImageSrc(product),
+        productLocalImageSrc(product),
+        productCatalogStorageImageUrl(product),
+        productFallbackImageSrc(),
     ].filter(Boolean);
     return [...new Set(candidates)];
-}
-
-function productStorageImageUrls(product) {
-    const baseUrl = productStorageBaseUrl();
-    if (!baseUrl) {
-        return [];
-    }
-
-    const rawNames = [
-        productDisplayName(product),
-        product.name,
-        [productDisplayName(product), product.presentation].filter(Boolean).join(' '),
-        productImageSlug(productDisplayName(product)),
-        productImageSlug(product.name),
-        productImageSlug([productDisplayName(product), product.presentation].filter(Boolean).join(' ')),
-    ].filter(Boolean);
-    const fileBases = [...new Set(rawNames)];
-    return fileBases.flatMap((fileBase) => PRODUCT_STORAGE_IMAGE_EXTENSIONS.map((extension) => `${baseUrl}/${encodeURIComponent(fileBase)}${extension}`));
 }
 
 function productStorageBaseUrl() {
@@ -2735,29 +2746,73 @@ function productStorageBaseUrl() {
 
 async function uploadProductImage(file, values) {
     validateProductImageFile(file);
-    const uploadPath = productImageUploadPath(file, values);
-    const options = {
-        cacheControl: '3600',
-        upsert: true,
-    };
-    if (file.type) {
-        options.contentType = file.type;
+    if (!values.id) {
+        throw new Error('No pude identificar el producto para vincular su imagen.');
     }
-
-    const { error } = await withSupabaseTimeout(
-        state.client.storage.from(PRODUCT_IMAGE_BUCKET).upload(uploadPath, file, options),
-        'Supabase no respondio al subir la imagen del producto.'
+    const catalogImage = await prepareProductCatalogImage(file);
+    const version = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+    const originalPath = productImageUploadPath(file, values, version);
+    const catalogExtension = productImageUploadExtension(catalogImage);
+    const catalogPath = `${values.id}/catalog-${version}${catalogExtension}`;
+    const uploads = [
+        [originalPath, file],
+        [catalogPath, catalogImage],
+    ];
+    for (const [uploadPath, imageFile] of uploads) {
+        const { error } = await withSupabaseTimeout(
+            state.client.storage.from(PRODUCT_IMAGE_BUCKET).upload(uploadPath, imageFile, {
+                cacheControl: '31536000',
+                upsert: false,
+                contentType: imageFile.type || `image/${productImageUploadExtension(imageFile).slice(1).replace('jpg', 'jpeg')}`,
+            }),
+            'Supabase no respondió al guardar la imagen del producto.'
+        );
+        if (error) {
+            throw error;
+        }
+    }
+    const encodedPath = catalogPath.split('/').map((segment) => encodeURIComponent(segment)).join('/');
+    const imageUrl = `${productStorageBaseUrl()}/${encodedPath}`;
+    const rows = await runQuery(
+        state.client.from('products').update({ image_url: imageUrl }).eq('id', values.id).select('id')
     );
-    if (error) {
-        throw error;
+    if (!rows.some((row) => Number(row.id) === Number(values.id))) {
+        throw new Error('La foto se respaldó, pero no pude vincularla al producto. Vuelve a guardar.');
     }
-    return uploadPath;
+    values.image_url = imageUrl;
+    return catalogPath;
+}
+
+async function prepareProductCatalogImage(file) {
+    const objectUrl = URL.createObjectURL(file);
+    try {
+        const image = await new Promise((resolve, reject) => {
+            const photo = new Image();
+            photo.onload = () => resolve(photo);
+            photo.onerror = () => reject(new Error('No pude leer la foto. Selecciona una imagen JPG, PNG o WebP válida.'));
+            photo.src = objectUrl;
+        });
+        const scale = Math.min(1, PRODUCT_CATALOG_IMAGE_MAX_SIZE / Math.max(image.naturalWidth, image.naturalHeight));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+        canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+        const context = canvas.getContext('2d');
+        if (!context) {
+            throw new Error('No pude preparar la foto del catálogo. Intenta con otro navegador.');
+        }
+        context.drawImage(image, 0, 0, canvas.width, canvas.height);
+        return await new Promise((resolve, reject) => {
+            canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error('No pude preparar la foto del catálogo.')), 'image/webp', 0.82);
+        });
+    } finally {
+        URL.revokeObjectURL(objectUrl);
+    }
 }
 
 function validateProductImageFile(file) {
     const type = String(file?.type || '').toLowerCase();
     const name = String(file?.name || '').toLowerCase();
-    const allowed = ['image/jpeg', 'image/png', 'image/webp'].includes(type) || /\.(jpe?g|png|webp)$/.test(name);
+    const allowed = type ? ['image/jpeg', 'image/png', 'image/webp'].includes(type) : /\.(jpe?g|png|webp)$/.test(name);
     if (!allowed) {
         throw new Error('La imagen debe ser JPG, PNG o WebP.');
     }
@@ -2766,17 +2821,8 @@ function validateProductImageFile(file) {
     }
 }
 
-function productImageUploadPath(file, values) {
-    return `${productImageUploadBaseName(values)}${productImageUploadExtension(file)}`;
-}
-
-function productImageUploadBaseName(values) {
-    const raw = sanitizeText(values?.display_name || values?.name, 120);
-    const withoutControls = raw.replace(/[\u0000-\u001f\u007f]/g, '').trim();
-    if (withoutControls && !/[\\/#?%*:|"<>]/.test(withoutControls)) {
-        return withoutControls;
-    }
-    return productImageSlug(raw);
+function productImageUploadPath(file, values, version) {
+    return `${values.id}/original-${version}${productImageUploadExtension(file)}`;
 }
 
 function productImageUploadExtension(file) {
@@ -2809,20 +2855,34 @@ function safeProductImageUrl(value) {
     return "";
 }
 
-function productFallbackImageSrc(product) {
-    const category = CATEGORY_LABELS[product.category] ? product.category : 'verduras_hortalizas';
-    return productPhotoUrl(CATEGORY_PHOTO_TERMS[category] || 'Carrots');
+function productImageCatalogEntry(product) {
+    const names = [
+        product.name,
+        [productDisplayName(product), product.presentation].filter(Boolean).join(' '),
+        productDisplayName(product),
+    ];
+    for (const name of names.filter(Boolean)) {
+        const slug = productImageSlug(name);
+        if (Object.hasOwn(PRODUCT_IMAGE_CATALOG, slug)) {
+            return PRODUCT_IMAGE_CATALOG[slug];
+        }
+    }
+    return null;
 }
 
-function productPhotoTerms(product) {
-    const haystack = normalizePhotoText([product.name, product.display_name, product.presentation].filter(Boolean).join(' '));
-    const match = PRODUCT_PHOTO_TERMS.find(([pattern]) => pattern.test(haystack));
-    return match ? match[1] : CATEGORY_PHOTO_TERMS[product.category] || 'Carrots';
+function productCatalogStorageImageUrl(product) {
+    const entry = productImageCatalogEntry(product);
+    const baseUrl = productStorageBaseUrl();
+    return entry?.storagePath && baseUrl ? `${baseUrl}/${encodeURIComponent(entry.storagePath)}` : '';
 }
 
-function productPhotoUrl(terms) {
-    const cleanTerms = String(terms || 'Carrots').trim() || 'Carrots';
-    return `${PRODUCT_PHOTO_BASE}/${encodeURIComponent(cleanTerms)}${PRODUCT_PHOTO_VARIANT}.png`;
+function productLocalImageSrc(product) {
+    const entry = productImageCatalogEntry(product);
+    return entry?.file ? `./static/product-images/${entry.file}` : '';
+}
+
+function productFallbackImageSrc() {
+    return './static/product-images/image-unavailable.svg';
 }
 
 function normalizePhotoText(value) {
@@ -3724,7 +3784,7 @@ function renderAdminProductsPage(products) {
                 <label class="full-row">Imagen del producto
                     <input type="file" name="image_file" accept="image/jpeg,image/png,image/webp">
                 </label>
-                <p class="field-note full-row" data-inline-status>Opcional: JPG, PNG o WebP hasta 6 MB. Se guarda en el bucket product-images con el nombre visible del producto.</p>
+                <p class="field-note full-row" data-inline-status>Opcional: JPG, PNG o WebP hasta 6 MB. Se respalda el original en Supabase y se guarda una versión liviana para el catálogo.</p>
                 <button class="button primary" type="submit" data-busy-text="Guardando...">Guardar producto</button>
             </form>
         </section>
@@ -3734,7 +3794,7 @@ function renderAdminProductsPage(products) {
                 <div class="section-head compact-section-head">
                     <div>
                         <h2>Editar productos actuales</h2>
-                        <p class="muted">Puedes cambiar precios y estado; las imágenes se toman del bucket product-images por nombre de producto.</p>
+                        <p class="muted">Puedes cambiar precios y estado; cada producto conserva su imagen vinculada.</p>
                     </div>
                     <button class="button primary" type="submit" data-busy-text="Guardando...">Guardar todos los cambios</button>
                 </div>
@@ -3743,7 +3803,12 @@ function renderAdminProductsPage(products) {
                         <div class="table-form-row product-admin-row" data-product-row>
                             <input type="hidden" name="product_id" value="${product.id}">
                             <input type="hidden" name="name" value="${e(product.name)}">
-                            ${renderProductThumb(product, "product-thumb small")}
+                            <input type="hidden" name="image_url" value="${e(product.image_url || productCatalogStorageImageUrl(product))}">
+                            <label class="product-image-editor">
+                                ${renderProductThumb(product, "product-thumb small")}
+                                <span>Cambiar foto</span>
+                                <input type="file" name="image_file" accept="image/jpeg,image/png,image/webp" aria-label="Cambiar foto de ${e(productDisplayName(product))}">
+                            </label>
                             <input type="text" name="display_name" value="${e(productDisplayName(product))}" title="Nombre interno: ${e(product.name)}" required>
                             <input type="text" name="presentation" value="${e(product.presentation)}" placeholder="1 kg">
                             <select name="category">
